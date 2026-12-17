@@ -23,15 +23,19 @@ export default function App() {
   const [notas, setNotas] = useState<Nota[]>([]);
 
   useEffect(() => {
-    carregarNotas();
-  }, []);
+    let ativo = true;
 
-  async function carregarNotas() {
-    const salvo = await AsyncStorage.getItem(CHAVE_STORAGE);
-    if (salvo) {
-      setNotas(JSON.parse(salvo));
-    }
-  }
+    (async () => {
+      const salvo = await AsyncStorage.getItem(CHAVE_STORAGE);
+      if (ativo && salvo) {
+        setNotas(JSON.parse(salvo));
+      }
+    })();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   async function salvarNotas(novas: Nota[]) {
     setNotas(novas);

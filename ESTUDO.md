@@ -35,12 +35,12 @@ Um componente (como o `App`) tem sempre a mesma estrutura:
 
 ```
 LINHAS 1–19   → CAIXA DE FERRAMENTAS (imports + tipos)
-LINHAS 21–60  → O CÉREBRO (a lógica)
+LINHAS 21–64  → O CÉREBRO (a lógica)
    • 22–23  → MEMÓRIA (useState)
-   • 25–27  → AO ABRIR (useEffect)
-   • 29–58  → AÇÕES (funções: adicionar, alternar, remover)
-   • 60     → CÁLCULO (quantas pendentes)
-LINHAS 62+    → A TELA (o `return` com JSX)
+   • 25–38  → AO ABRIR (useEffect: lê do AsyncStorage)
+   • 40–62  → AÇÕES (funções: salvar, adicionar, alternar, remover)
+   • 64     → CÁLCULO (quantas pendentes)
+LINHAS 66+    → A TELA (o `return` com JSX)
 STYLES        → o VISUAL (cores, tamanhos, espaçamentos)
 ```
 
@@ -54,6 +54,8 @@ STYLES        → o VISUAL (cores, tamanhos, espaçamentos)
 - **`useState`** — a **memória** da tela. Devolve `[valor, funçãoQueMuda]`.
   - Mudou o estado → **a tela se redesenha sozinha**.
 - **`useEffect`** — roda código em certo momento (o `[]` = "só ao abrir").
+  - Se o efeito precisa **esperar** algo (ler do `AsyncStorage`), a função assíncrona
+    fica **dentro** dele, e o `return` desliga tudo se a tela sair antes da resposta.
 - **`FlatList`** — desenha uma lista a partir de um array.
 - **`StyleSheet` / Flexbox** — o visual (em objetos JS, parecido com CSS).
 - **`AsyncStorage`** — guarda dados no celular (sobrevive ao fechar o app).
