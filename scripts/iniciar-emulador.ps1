@@ -111,11 +111,19 @@ if ($SemExpo) {
   exit 0
 }
 
+# O emulador muitas vezes NAO alcanca o IP da rede local do PC (firewall/roteamento),
+# o que deixa o app preso em "Bundling ...%". O tunel do adb resolve isso de forma
+# confiavel: o "localhost:8081" do emulador passa a apontar para o PC.
+Info 'Criando tunel adb (emulador -> PC na porta 8081)...'
+& $adb reverse tcp:8081 tcp:8081 2>&1 | Out-Null
+if ($LASTEXITCODE -eq 0) { Ok 'Tunel pronto (adb reverse tcp:8081).' }
+else { Alerta 'Nao consegui criar o tunel adb; vou tentar pela rede local mesmo.' }
+
 Push-Location $RaizProjeto
 try {
   Write-Host ''
   Info 'Iniciando o Expo (deixe esta janela aberta; Ctrl+C para parar)...'
   Write-Host ''
-  & npx expo start --android
+  & npx expo start --localhost --android
 }
 finally { Pop-Location }

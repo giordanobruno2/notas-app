@@ -128,6 +128,11 @@ sem medo. Ele também aponta o que estiver faltando.
 - **Expo Go**: o CLI baixa e instala a versão certa no emulador automaticamente.
 - **As notas (AsyncStorage) NÃO sincronizam**: elas ficam guardadas em cada dispositivo.
   O que sincroniza é só o **código**. Isso é o comportamento correto.
+- **App preso em "Bundling ...%" ou "Reloading..."**: é o emulador não conseguindo
+  alcançar o PC pela rede local (firewall/roteamento — bem comum no Windows). O
+  `npm run emulador` já resolve sozinho: ele cria um túnel com
+  `adb reverse tcp:8081 tcp:8081` e sobe o Expo com `--localhost`.
+  Se você iniciar o Expo na mão, faça esses dois passos nessa ordem.
 
 ### Ferramentas usadas
 - **VS Code** + extensões (já sugeridas em `.vscode/extensions.json`):
