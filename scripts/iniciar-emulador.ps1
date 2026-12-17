@@ -147,6 +147,12 @@ Info 'Criando tunel adb (emulador -> PC na porta 8081)...'
 if ($LASTEXITCODE -eq 0) { Ok 'Tunel pronto (adb reverse tcp:8081).' }
 else { Alerta 'Nao consegui criar o tunel adb; vou tentar pela rede local mesmo.' }
 
+# Fecha o Expo Go para ele reabrir com conexao NOVA. Sem isso, um app que ficou
+# aberto de uma sessao anterior pode seguir "falando" com o servidor antigo, e
+# entao voce salva o arquivo e nada muda (parece que o Fast Refresh quebrou).
+& $adb shell am force-stop host.exp.exponent 2>&1 | Out-Null
+Info 'App fechado, para reabrir ja conectado a este servidor.'
+
 Push-Location $RaizProjeto
 try {
   Write-Host ''
