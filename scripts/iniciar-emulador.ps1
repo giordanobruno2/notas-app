@@ -1,0 +1,121 @@
+﻿#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Liga o emulador Android (se ainda nao estiver ligado) e abre o notas-app nele.
+
+.DESCRIPTION
+  Um comando so, igual nos dois computadores:
+    1. encontra o Android SDK (mesma logica do setup-ambiente.ps1)
+    2. sobe o emulador e espera o Android terminar de ligar
+    3. roda "npx expo start --android" (Metro + Fast Refresh)
+
+  Deixe esta janela aberta: e o servidor de desenvolvimento.
+  Pare com Ctrl+C.
+
+.PARAMETER NomeAvd
+  Nome do emulador a usar (ex.: Pixel_9a). Sem isso, usa o Pixel_9a se existir,
+  senao o primeiro emulador da lista.
+
+.PARAMETER SemExpo
+  Apenas liga o emulador, sem iniciar o Expo.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\iniciar-emulador.ps1
+  powershell -ExecutionPolicy Bypass -File scripts\iniciar-emulador.ps1 -NomeAvd Medium_Phone_API_36.1
+#>
+[CmdletBinding()]
+param(
+  [string]$NomeAvd,
+  [switch]$SemExpo
+)
+
+$ErrorActionPreference = 'Stop'
+$RaizProjeto = Split-Path -Parent $PSScriptRoot
+
+function Ok     { param([string]$Texto) Write-Host "  [ok]  $Texto" -ForegroundColor Green }
+function Info   { param([string]$Texto) Write-Host "  [..]  $Texto" }
+function Alerta { param([string]$Texto) Write-Host "  [!]   $Texto" -ForegroundColor Yellow }
+function Erro   { param([string]$Texto) Write-Host "  [x]   $Texto" -ForegroundColor Red }
+
+function Localizar-SdkAndroid {
+  foreach ($c in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA 'Android\Sdk'))) {
+    if ($c -and (Test-Path (Join-Path $c 'platform-tools\adb.exe'))) { return (Resolve-Path $c).Path }
+  }
+  return $null
+}
+
+$sdk = Localizar-SdkAndroid
+if (-not $sdk) {
+  Erro 'Android SDK nao encontrado. Rode primeiro: npm run setup'
+  exit 1
+}
+
+$adb = Join-Path $sdk 'platform-tools\adb.exe'
+$emulator = Join-Path $sdk 'emulator\emulator.exe'
+if (-not (Test-Path $emulator)) {
+  Erro "Emulador nao encontrado em $emulator. Instale o 'Android Emulator' no SDK Manager."
+  exit 1
+}
+
+# O Expo CLI usa essas variaveis para achar o emulador.
+$env:ANDROID_HOME = $sdk
+$env:ANDROID_SDK_ROOT = $sdk
+
+function Get-EmuladorLigado {
+  try {
+    $linhas = @(& $adb devices 2>$null)
+    return [bool]($linhas | Where-Object { $_ -match '^emulator-\d+\s+device' })
+  }
+  catch { return $false }
+}
+
+if (Get-EmuladorLigado) {
+  Ok 'Emulador ja esta ligado.'
+}
+else {
+  $disponiveis = @(& $emulator -list-avds 2>$null | Where-Object { $_ })
+  if ($disponiveis.Count -eq 0) {
+    Erro 'Nenhum emulador (AVD) criado ainda.'
+    Info 'Abra o Android Studio > More Actions > Virtual Device Manager > "+"'
+    Info 'e crie um com a imagem "Android 36" (Google Play / x86_64).'
+    exit 1
+  }
+
+  $escolhido = $NomeAvd
+  if (-not $escolhido) {
+    if ($disponiveis -contains 'Pixel_9a') { $escolhido = 'Pixel_9a' }
+    else { $escolhido = $disponiveis[0] }
+  }
+  if ($disponiveis -notcontains $escolhido) {
+    Erro "Emulador '$escolhido' nao existe. Disponiveis: $($disponiveis -join ', ')"
+    exit 1
+  }
+
+  Info "Ligando o emulador '$escolhido'..."
+  Start-Process -FilePath $emulator -ArgumentList @('-avd', $escolhido)
+
+  Info 'Aguardando o Android terminar de ligar (ate 4 minutos)...'
+  $limite = (Get-Date).AddSeconds(240)
+  do {
+    Start-Sleep -Seconds 3
+    $boot = ''
+    try { $boot = (@(& $adb shell getprop sys.boot_completed 2>$null) -join '').Trim() } catch { }
+  } while ($boot -ne '1' -and (Get-Date) -lt $limite)
+
+  if ($boot -eq '1') { Ok 'Emulador pronto.' }
+  else { Alerta 'Demorou mais que o normal. Vou seguir assim mesmo.' }
+}
+
+if ($SemExpo) {
+  Ok 'Emulador ligado. (Expo nao iniciado por causa de -SemExpo)'
+  exit 0
+}
+
+Push-Location $RaizProjeto
+try {
+  Write-Host ''
+  Info 'Iniciando o Expo (deixe esta janela aberta; Ctrl+C para parar)...'
+  Write-Host ''
+  & npx expo start --android
+}
+finally { Pop-Location }

@@ -82,26 +82,58 @@ Do mais fácil ao mais difícil:
 
 ---
 
-## ▶️ Como continuar em outro computador
+## 💻 Trabalhar nos dois computadores (PC de casa + laptop)
+
+Os dois são **Windows** e usam o **emulador Android** (não o celular).
+O código viaja pelo **GitHub**; o resto do ambiente é montado por um script.
+
+### O ciclo do dia a dia
 
 ```bash
-# 1. Baixar o projeto
-git clone https://github.com/giordanobruno2/notas-app.git
-cd notas-app
-
-# 2. Instalar as dependências (precisa ter o Node.js instalado)
-npm install
-
-# 3. Rodar
-npx expo start
+git pull                 # 1. SEMPRE começar baixando o que a outra máquina fez
+npm run emulador         # 2. liga o emulador + abre o app (Fast Refresh)
+#   ... editar -> Ctrl+S -> ver a mudança na hora ...
+git add .
+git commit -m "minha alteração"
+git push                 # 3. SEMPRE terminar enviando
 ```
 
-- No **celular**: app **Expo Go** → escanear o QR code (mesmo Wi-Fi do PC).
-- No **emulador Android**: rodar `npx expo start --localhost --android`.
+> **Regra de ouro:** `pull` antes de começar, `push` ao terminar.
+> Se editar nas duas sem sincronizar, o Git vai pedir para resolver conflito.
+
+### Montando o ambiente numa máquina nova (uma vez só)
+
+Precisa de: **Node.js** (v20+), **Git** e **Android Studio** (com o *Android Virtual Device*).
+Depois, com o projeto já clonado:
+
+```bash
+git clone https://github.com/giordanobruno2/notas-app.git
+cd notas-app
+npm run setup            # confere tudo, configura ANDROID_HOME/PATH e instala as deps
+npm run emulador         # liga o emulador e abre o app
+```
+
+O `npm run setup` (`scripts/setup-ambiente.ps1`) é **idempotente** — pode rodar de novo
+sem medo. Ele também aponta o que estiver faltando.
+
+### Detalhes que valem saber
+
+- **`ANDROID_HOME`**: sem essa variável o Expo não acha o emulador. O script configura
+  (`%LOCALAPPDATA%\Android\Sdk`) e adiciona `platform-tools` (o `adb`) e `emulator` ao PATH.
+- **Emulador (AVD)**: precisa existir um. No Android Studio:
+  *More Actions → Virtual Device Manager → "+"* → escolha um **Pixel** e a imagem
+  **Android 36 (Google Play, x86_64)**. Depois `emulator -list-avds` deve listar o nome.
+- **Escolher qual emulador**: `npm run emulador -- -NomeAvd Medium_Phone_API_36.1`.
+- **Só ligar o emulador**: `npm run emulador -- -SemExpo`.
+- **Expo Go**: o CLI baixa e instala a versão certa no emulador automaticamente.
+- **As notas (AsyncStorage) NÃO sincronizam**: elas ficam guardadas em cada dispositivo.
+  O que sincroniza é só o **código**. Isso é o comportamento correto.
 
 ### Ferramentas usadas
-- **VS Code** + extensões: **Expo Tools**, **Prettier**, **Error Lens**
-- **Node.js** (v24)
+- **VS Code** + extensões (já sugeridas em `.vscode/extensions.json`):
+  **Expo Tools**, **Prettier**, **Error Lens**
+- **Node.js** (v24) e **Git**
+- **Android Studio** + emulador **Android 36**
 
 ---
 
