@@ -133,6 +133,13 @@ sem medo. Ele também aponta o que estiver faltando.
   `npm run emulador` já resolve sozinho: ele cria um túnel com
   `adb reverse tcp:8081 tcp:8081` e sobe o Expo com `--localhost`.
   Se você iniciar o Expo na mão, faça esses dois passos nessa ordem.
+- **Fast Refresh parou de atualizar** (salvo o arquivo e a tela não muda): normalmente é
+  o app com uma conexão antiga, de um servidor que já foi fechado. Recarregue:
+  force o app a reabrir ou use o **Reload** no menu do Expo Go.
+  Com o app carregado na sessão atual, o Ctrl+S atualiza na hora.
+- **Usando o celular (Expo Go)**: aí não use `--localhost` (ele é só para o emulador).
+  Rode `npm run android` ou `npx expo start` e escaneie o QR code, com celular e PC
+  no mesmo Wi-Fi.
 
 ### Ferramentas usadas
 - **VS Code** + extensões (já sugeridas em `.vscode/extensions.json`):
