@@ -37,6 +37,29 @@ function Info   { param([string]$Texto) Write-Host "  [..]  $Texto" }
 function Alerta { param([string]$Texto) Write-Host "  [!]   $Texto" -ForegroundColor Yellow }
 function Erro   { param([string]$Texto) Write-Host "  [x]   $Texto" -ForegroundColor Red }
 
+function Liberar-PortaMetro {
+  $conn = Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $conn) { return $true }
+
+  $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($conn.OwningProcess)" -ErrorAction SilentlyContinue
+  if (-not ($proc -and $proc.Name -eq 'node.exe')) {
+    Erro "A porta 8081 esta em uso pelo processo '$($proc.Name)' (PID $($conn.OwningProcess))."
+    Info 'Feche esse programa e rode de novo (ou: npx expo start --port 8083).'
+    return $false
+  }
+
+  Alerta "Porta 8081 ocupada por um Expo/Metro antigo (PID $($conn.OwningProcess)). Encerrando..."
+  Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
+
+  if (Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue) {
+    Erro 'Nao consegui liberar a porta 8081. Feche a outra janela do Expo e tente de novo.'
+    return $false
+  }
+  Ok 'Porta 8081 liberada.'
+  return $true
+}
+
 function Localizar-SdkAndroid {
   foreach ($c in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA 'Android\Sdk'))) {
     if ($c -and (Test-Path (Join-Path $c 'platform-tools\adb.exe'))) { return (Resolve-Path $c).Path }
@@ -110,6 +133,11 @@ if ($SemExpo) {
   Ok 'Emulador ligado. (Expo nao iniciado por causa de -SemExpo)'
   exit 0
 }
+
+# Antes de subir: se sobrou um Metro antigo na 8081, o CLI pergunta "usar 8082?".
+# Como o tunel adb aponta para a 8081, aceitar a 8082 quebraria tudo. Entao
+# liberamos a porta primeiro.
+if (-not (Liberar-PortaMetro)) { exit 1 }
 
 # O emulador muitas vezes NAO alcanca o IP da rede local do PC (firewall/roteamento),
 # o que deixa o app preso em "Bundling ...%". O tunel do adb resolve isso de forma

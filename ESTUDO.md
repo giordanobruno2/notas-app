@@ -139,6 +139,11 @@ sem medo. Ele também aponta o que estiver faltando.
   o app com uma conexão antiga, de um servidor que já foi fechado. Recarregue:
   force o app a reabrir ou use o **Reload** no menu do Expo Go.
   Com o app carregado na sessão atual, o Ctrl+S atualiza na hora.
+- **"Port 8081 is being used by another process" / "Use port 8082 instead?"**:
+  **nunca** aceite a 8082 — o túnel do adb aponta para a 8081, e mudar de porta
+  quebra tudo. O `npm run emulador` já detecta esse Metro antigo e o encerra sozinho.
+  Se você iniciar o Expo na mão e essa pergunta aparecer, responda `n` e feche a
+  outra janela do Expo.
 - **Usando o celular (Expo Go)**: aí não use `--localhost` (ele é só para o emulador).
   Rode `npm run android` ou `npx expo start` e escaneie o QR code, com celular e PC
   no mesmo Wi-Fi.
